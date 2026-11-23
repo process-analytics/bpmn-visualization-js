@@ -273,3 +273,73 @@ does not change the target itself: it gets the change when it is rebased on mast
 
 Do not rebase the POC on master before comparing its bundle sizes with the previous POC (maxGraph 0.23.0): ES2020 also
 reduces the size (no down-leveling of `?.`, `??`, ...), and the comparison would no longer isolate the maxGraph effect.
+
+### O2. Removal of the mouse-wheel zoom listeners in `ZoomSupport.dispose`
+
+The TODO of `ZoomSupport.dispose` (`navigation.ts`) keeps the removal of the wheel listeners commented out, because
+`InternalEvent.removeListener` does not accept the type of the listener. Analysis requested during the review of the
+POC, to know whether the code can be uncommented.
+
+Findings (maxGraph 0.25.2, and mxGraph 4.2.2 used by master):
+- the commented code cannot work, whatever the types. `InternalEvent.addMouseWheelListener` (mxGraph
+  `mxEvent.addMouseWheelListener`) does not register the given function: it registers an internal `wheelHandler` that
+  calls it. `removeListener(container, 'wheel', listener)` gets a function that was never registered, and removes
+  nothing. The type error of maxGraph reveals it: the listener has the `(event, up)` signature, it is not a DOM
+  listener;
+- master has the same bug, silently: it calls `mxEvent.removeListener` with the same unregistered function, and the
+  mxGraph types accept it;
+- the listeners are removed anyway by `BpmnVisualization.dispose()`: `graph.destroy()` calls `GraphView.destroy()`,
+  which runs `InternalEvent.release(graph.container)` and removes every listener registered with
+  `InternalEvent.addListener`, the wrappers included. mxGraph does the same in `mxGraphView.destroy`. Checked with a
+  temporary integration test spying the container, navigation enabled: 2 wheel listeners added, 0 removed by the
+  navigation `dispose`, 2 removed by `bv.dispose()`.
+
+So the first TODO is right about the missing removal API, but not about the cause of the release (the listeners are
+released by `graph.destroy()`, not when the container is discarded), and the second TODO ("the comment above seems
+inaccurate") is wrong.
+
+Alternative analysed: register the listener directly on the container, without the mxGraph / maxGraph API. What
+`addMouseWheelListener` registers, and what the zoom of bpmn-visualization uses (it only handles a `MouseEvent` with
+Ctrl, not consumed):
+
+| Registered | Used by the zoom | Needed with a direct registration |
+|---|---|---|
+| `wheel`: `preventDefault()` with Ctrl (no page zoom on trackpad pinch), deltas above 0.5, `up` from `deltaY`, or `deltaX` when `deltaY` is 0 | yes, the whole feature | copy these lines, register with `{ passive: false }` (see below) |
+| `gesturestart` / `gesturechange` / `gestureend`, only when `Client.IS_SF && !Client.IS_TOUCH` (desktop Safari): they consume the pinch | no: a `GestureEvent` is not a `MouseEvent` | no, see below |
+| pointer listeners computing a 2 finger pinch, other browsers | no: no Ctrl key on a touch pinch | no |
+
+`{ passive: false }`: a passive listener cannot cancel the event, its `preventDefault()` is ignored. It is already the
+default for a listener on the container, but browsers make the `wheel` listeners on `window`, `document` and `body`
+passive by default. Passing it explicitly, as `InternalEvent.addListener` and `mxEvent.addListener` do, keeps the
+handler working if its target changes.
+
+Pinch zoom and `PanningHandler` (registered by `BpmnGraph`): it zooms on pinch (`pinchEnabled` is `true` by
+default), but only from the graph `GESTURE` event, which `GraphView.installListeners` fires only when
+`Client.IS_TOUCH`. mxGraph has the same condition. So:
+- on touch devices, the pinch zoom comes from `PanningHandler`, and does not depend on `addMouseWheelListener`;
+- on desktop Safari, `PanningHandler` never gets the pinch, and the zoom of bpmn-visualization ignores it. The only
+  effect of the gesture listeners of `addMouseWheelListener` is to consume the pinch, which likely prevents the page
+  zoom of Safari over the container. A pinch over the diagram does nothing today.
+
+So the gesture listeners bring nothing to the features of bpmn-visualization, and do not need to be handled in
+`ZoomSupport`. The only possible change when not registering them: on desktop Safari, a pinch over the diagram could
+zoom the page, as anywhere else in the page. Not verified: whether desktop Safari also dispatches a `wheel` event with
+Ctrl on pinch, which the `preventDefault` of the copied handler would then block.
+
+Playwright WebKit probe (Playwright WebKit is not Safari, and Playwright cannot produce a native pinch, so it does not
+answer how Safari reacts):
+
+| Context | `navigator.vendor` | `IS_SF` | `IS_TOUCH` | `GestureEvent` | Ctrl + `mouse.wheel(-100, 0)` |
+|---|---|---|---|---|---|
+| default | `Apple Computer, Inc.` | true | false | defined | 1 `wheel` event, `ctrlKey`, `deltaX` -100, `deltaY` 0, cancelable |
+| `hasTouch: true` | `Apple Computer, Inc.` | true | true | defined | same |
+
+The e2e configuration sets no touch emulation, so the CI webkit e2e tests run the desktop Safari branch (gesture
+listeners registered), but they only drive the zoom with Ctrl + wheel: they do not cover the gesture listeners.
+
+Proposal, to do on master first, then brought here by merging master: register the `wheel` handler directly on the
+container, without gesture listeners, keep a reference to it, and remove it in `ZoomSupport.dispose`. Add an
+integration test checking that `preventDefault` is called on a Ctrl + wheel event and that `dispose` removes the
+listeners. The e2e zoom tests (`diagram.navigation.zoom.pan.test.ts`) cover the `deltaX` branch of the `up`
+computation on all the browsers. Manual check to do: a trackpad pinch over the diagram in desktop Safari, before and
+after the change. Tracked for master by issue #3612 (milestone 0.49.0).
