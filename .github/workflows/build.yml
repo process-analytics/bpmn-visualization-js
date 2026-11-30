@@ -17,7 +17,7 @@ on:
       - 'test/performance/**/*' # performance tests are built here
       - 'test/shared/**/*'
       - 'test/unit/**/*'
-      - '.eslintrc.js'
+      - 'eslint.config.mjs'
       - '.nvmrc'
       - '.prettierrc.js'
       - 'package.json'
@@ -39,7 +39,7 @@ on:
       - 'test/performance/**/*' # performance tests are built here
       - 'test/shared/**/*'
       - 'test/unit/**/*'
-      - '.eslintrc.js'
+      - 'eslint.config.mjs'
       - '.nvmrc'
       - '.prettierrc.js'
       - 'package.json'
