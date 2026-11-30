@@ -102,11 +102,11 @@ Enable ESLint by choosing `Automatic ESLint configuration`
 If automatic configuration is not working for any reason try with `Manual ESLint configuration`, specify:
 
 - ESLint package to point to `project\node_modules\eslint`
-- Configuration file must point to `project\.eslintrc.js`
+- Configuration file must point to `project\eslint.config.mjs`
 
 You also need to set up Coding Style rules
 
-It is as simple as doing `right-click` on the file `.eslintrc.js` and choosing option `Apply ESLint Code Style Rules`
+It is as simple as doing `right-click` on the file `eslint.config.mjs` and choosing option `Apply ESLint Code Style Rules`
 
 ### [Jest tests](https://www.jetbrains.com/help/idea/running-unit-tests-on-jest.html)
 
