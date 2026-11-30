@@ -227,4 +227,11 @@ export default [
       'playwright/no-standalone-expect': 'off',
     },
   },
+  {
+    files: ['test/typescript-support/**', 'test/typescript-moduleResolution-bundler/**'],
+    linterOptions: {
+      // The import/no-unresolved directives are only used when the bpmn-visualization package is not built (it happens when running GitHub Actions)
+      reportUnusedDisableDirectives: 'off',
+    },
+  },
 ];
