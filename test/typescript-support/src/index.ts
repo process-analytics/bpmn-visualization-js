@@ -14,7 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// eslint-disable-next-line import/no-unresolved -- The bpmn-visualization package may not have been built before running eslint (it happens when running GitHub Actions)
 import type { BpmnGraph } from 'bpmn-visualization';
 import type { mxStylesheet } from 'mxgraph';
 

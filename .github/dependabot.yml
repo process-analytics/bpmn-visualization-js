@@ -18,10 +18,12 @@ updates:
     reviewers:
       - process-analytics/pa-collaborators
     ignore:
-      # the bump to eslint v9 is done separately, after the switch to flat configuration
+      # the bump to eslint v10 is done separately
       - dependency-name: "eslint"
-      # eslint-plugin-unicorn v57+ requires eslint v9 and flat configuration
+        versions: [">=10"]
+      # eslint-plugin-unicorn v66+ requires eslint v10
       - dependency-name: "eslint-plugin-unicorn"
+        versions: [">=66"]
     groups:
        css:
           patterns:

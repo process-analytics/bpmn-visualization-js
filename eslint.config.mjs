@@ -227,4 +227,12 @@ export default [
       'playwright/no-standalone-expect': 'off',
     },
   },
+  // TypeScript support test projects: their import/no-unresolved directives are only used when the bpmn-visualization
+  // package is not built (it happens when running GitHub Actions), so they must not be reported as unused.
+  {
+    files: ['test/typescript-support/**', 'test/typescript-moduleResolution-bundler/**'],
+    linterOptions: {
+      reportUnusedDisableDirectives: 'off',
+    },
+  },
 ];
