@@ -54,7 +54,7 @@ export default [
 
   importPlugin.flatConfigs.recommended,
   unicornPlugin.configs['flat/recommended'],
-  prettierRecommendedConfig, // Enables eslint-plugin-prettier and eslint-config-prettier. This will display prettier errors as ESLint errors. Make sure this is always the last configuration in the extends array.
+  prettierRecommendedConfig, // Enables eslint-plugin-prettier and eslint-config-prettier. This will display prettier errors as ESLint errors. eslint-config-prettier turns off the rules conflicting with prettier, and a later config object overrides it, so keep it after the configs that may enable such rules.
   {
     files: lintedFiles,
     plugins: {
@@ -106,7 +106,7 @@ export default [
   // typescript
   ...withFiles(typescriptFiles, [
     ...typescriptEslintPlugin.configs['flat/recommended'], // Uses the recommended rules from the @typescript-eslint/eslint-plugin
-    prettierRecommendedConfig, // Enables eslint-plugin-prettier and eslint-config-prettier. This will display prettier errors as ESLint errors. Make sure this is always the last configuration in the extends array.
+    prettierRecommendedConfig, // Enables eslint-plugin-prettier and eslint-config-prettier. This will display prettier errors as ESLint errors. eslint-config-prettier turns off the rules conflicting with prettier, and a later config object overrides it, so keep it after the configs that may enable such rules.
     ...typescriptEslintPlugin.configs['flat/stylistic'],
     importPlugin.flatConfigs.typescript,
   ]),
