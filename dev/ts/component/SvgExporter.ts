@@ -92,6 +92,10 @@ ${svgAsString}
 
     svgCanvas.scale(s);
 
+    // TODO maxgraph@0.25.x the overlays positioning in the export is fixed on the master branch by a workaround of
+    // mxImageExport (commit 1607c248b8bacd614bbf6f58923c5646a59efb0c), not available on this branch yet.
+    // maxGraph fixes ImageExport in the release following 0.25.2 (https://github.com/maxGraph/maxGraph/pull/1340).
+    // So, when bumping maxGraph to this release on a code base that includes the master fix, remove the workaround.
     const imgExport = new ImageExport();
     // FIXME only the first overlay is placed at the right position
     // overlays put on element of subprocess/call-activity are not placed correctly in svg export
