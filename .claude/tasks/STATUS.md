@@ -1,7 +1,7 @@
 # Bonita connector extension POC: status
 
-Resume point for the whole POC. Branch `poc/bpmn_extension_bonita_connector`, nothing reported to `master`.
-Last updated 2026-08-17.
+Resume point for the whole POC. Read this file first, then the documents listed at the end.
+Last updated 2026-12-01.
 
 ## Goal
 
@@ -20,10 +20,19 @@ Overall progression, as recorded in the ADR:
 
 Careful with the vocabulary: the user's "phase 1/2/3" map to the ADR's steps 2/3/4.
 
+## Branch state
+
+- Branch `poc/bpmn_extension_bonita_connector`, pushed, in sync with `origin`. No pull request. Nothing reported to
+  `master`.
+- Last commit: `72b522c74` (2026-11-27). Working tree clean.
+- Based on `master` of 2026-07-07: `master` has moved since (14 commits ahead on 2026-12-01, version `0.48.0-post`).
+  Bring it in before resuming the code work, with a merge rather than a rebase once a pull request exists.
+- The `.claude/tasks/` files are committed on the branch and must be removed by the last commit before any merge.
+
 ## Where we are
 
-**Phase 1 is complete, committed, all checks green** (build, lint-check, 3174 unit tests, 323 integration tests,
-2 e2e snapshots). The full chain works: parse `implementation="BonitaConnector"` on service tasks, expose
+**Phase 1 is complete, committed, all checks green** at the time (build, lint-check, 3174 unit tests, 323 integration
+tests, 2 e2e snapshots). The full chain works: parse `implementation="BonitaConnector"` on service tasks, expose
 `bonita.hasConnector` on the internal model then on the cell style, and paint the Bonita Studio connector icon on the
 top right of the tasks.
 
@@ -33,21 +42,45 @@ the POC folded in, a section on extensions adding new BPMN entities, and an `Ope
 **Phase 2 is explored only.** `.claude/tasks/02-inject-extensions-by-configuration/explore.md` holds the 3 creation
 chains, the public API gap analysis, and 6 open points awaiting a decision. **Nothing was implemented for phase 2.**
 
-## What phase 2 needs before planning
+**Side study, outside the POC** (2026-11): an alternative source of connector data, the Bonita process design REST
+API, which lists connectors on every task kind where the BPMN export keeps them on service tasks only. See
+`.claude/tasks/03-bonita-connector-from-process-design/explore.md`: data source, mapping by activity name, and 3
+integration options (style service, post-load updater, hybrid). Nothing decided, and the exact JSON format still has to
+be checked against real responses.
 
-The 6 open points are listed at the end of the phase 2 `explore.md`. The 2 that shape everything:
+**Background research done, kept private**: how connectors were displayed by former Bonita products (including an old
+Enterprise implementation) was studied in 2026-11. The detailed results are kept outside this public repository, on
+purpose. For the POC, the only takeaway is that there is no existing detection logic to port. A manual check on an old
+Bonita version is still pending on the user's side.
+
+## Next step: decide the phase 2 open points, then plan
+
+The 6 open points are listed at the end of the phase 2 `explore.md`. Recommendations proposed on 2026-11-25, **not yet
+confirmed by the user**:
 
 1. Public option shape: a single `bpmnExtensions` list at the root of `GlobalOptions`, split internally into per-phase
-   lists? Recommended, and the splitting is the "generic handling" the phase must prove.
-2. Does BPMN in Color stay built-in and always registered, with `ignoreBpmnColors` untouched, while only the Bonita
-   connector becomes configurable? That keeps the existing suite green and still proves the generic path.
-
-Then: the `BpmnExtension` property names, how the rendering extensions reach `BpmnCellRenderer` given the mxGraph
-constructor constraint, whether the types become public now or in phase 3, and the `@since` version for any new public
-API.
+   lists. The splitting is the "generic handling" the phase must prove.
+2. Grouping interface: `BpmnExtension { parsing?, style?, rendering?, iconPainter? }`.
+3. Rendering extensions to `BpmnCellRenderer`: replace the module-level `pendingIconPainter` by a single pending
+   dependencies object holding the painter and the rendering extensions (mxGraph super constructor constraint).
+4. BPMN in Color stays built-in and always registered, with `ignoreBpmnColors` untouched; only the Bonita connector
+   becomes configurable. Keeps the existing suite green and still proves the generic path.
+5. No public export in phase 2; deferred to phase 3.
+6. `@since` version for new public API: to confirm with the user. It was `0.48.0` when proposed, but `master` is now
+   `0.48.0-post`, so the next one is likely `0.49.0`.
 
 Phase 2 also has to move the BPMN in Color internal model properties (`fillColor`, `strokeColor`, `color`) under a
 `bpmnInColor` root property, mirroring `bonita`. That change is to be reported to `master` if satisfying.
+
+Once decided, run the plan step of the eptc workflow for phase 2, writing
+`.claude/tasks/02-inject-extensions-by-configuration/plan.md`.
+
+## Rules agreed during the work
+
+- **ADR 001 is about the feasibility of the extension mechanism only.** No functional limits of the POC, no
+  Bonita-specific alternatives: those go to the task files.
+- **This repository is public.** No detailed information about private Bonita code or data in any commit, the ADR or
+  the task files.
 
 ## What exists in the code
 
@@ -96,6 +129,10 @@ fixtures in `test/fixtures/bpmn/xml-parsing/bonita-connector/` (parsing) and `te
 - `getBpmnDiagramNames` turns **every** `.bpmn` of an e2e diagram directory into a snapshot case, so parsing fixtures
   must live outside those directories.
 - Unit tests default to the **node** environment; a test touching mxGraph needs the `@jest-environment jsdom` docblock.
+- At runtime, the BPMN diagram is retrieved with the Bonita REST API `API/bpm/diagram/{id}`, Enterprise edition only.
+  Otherwise the diagram has to be exported from Bonita Studio and made available to the application another way.
+- Bonita flow node names are unique at least within a pool (enforced by Bonita Studio), and Bonita displays a single
+  pool at a time: matching by name is safe for Bonita data.
 
 ## Documents
 
