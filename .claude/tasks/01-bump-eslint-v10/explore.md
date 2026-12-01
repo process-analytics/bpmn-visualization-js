@@ -86,8 +86,12 @@ Alternatives to `eslint-plugin-notice` (not tried): `eslint-plugin-headers` 1.3.
 3. **ESLint 10.16 + import-x, unicorn 56 and playwright 2.9 kept** (jest 29.17, typescript-eslint 8.74):
    only 2 differences from today:
    - `import-x/order`: 28 reports in 24 files, all in `src/`, all "type import should occur before/after type import",
-     all auto-fixable. `eslint-plugin-import` 2.32 did not sort the imports inside the `type` group (current code has
-     `./BpmnGraph` before `../../model/...` and `mxgraph` last), import-x sorts them alphabetically as configured.
+     all auto-fixable. Cause: the `alphabetize` comparator. When comparing a sibling (`./x`) and a parent (`../y`)
+     import, `eslint-plugin-import` 2.32 breaks out with "equal" ("If one is sibling and the other parent import, no
+     need to compare at all, since the paths belong in different groups"), while `eslint-plugin-import-x` 4.18.1
+     compares the full strings (`../` before `./`). Only the `type` group mixes sibling and parent imports in this
+     config (value imports are split into `parent` and `sibling` groups), hence only type imports move. No import-x
+     option restores the "equal" behaviour; removing `'type'` from `groups` would move far more imports.
      Type-only imports: no runtime or bundle effect expected (to verify).
    - 3 `import-x/no-unresolved` directives now unused (`rollup.config.mjs:21`,
      `scripts/generate-users-documentation.mjs:20`, `scripts/utils/rollup.config.mjs:17`): import-x resolves these
@@ -116,6 +120,17 @@ Alternatives to `eslint-plugin-notice` (not tried): `eslint-plugin-headers` 1.3.
    leave them to dependabot. Minimal: leave them.
 6. Dependabot: drop both ignores (unicorn then proposed by dependabot as PR B) or keep `eslint-plugin-unicorn` ignored
    until PR B is done by hand; add `@eslint/*` to the `lint` group (for `@eslint/compat`).
+
+## User decisions (2026-12-01)
+
+1. Split accepted: this PR is ESLint 10 without unicorn; unicorn 80 in a next PR.
+2. `import-x/order` reordering accepted (24 `src` files, type imports only, auto-fixed): it is the configured order now applied without the parent/sibling exception.
+3. `eslint-plugin-notice`: wrap with `fixupPluginRules` of `@eslint/compat`; switching to a maintained header plugin is
+   a follow-up.
+4. `eslint-plugin-jest-extended`: npm `overrides` of its `eslint` peer until upstream #311 is released.
+5. typescript-eslint 8.74, jest 29.17, playwright 2.12: not in this PR, bump them together with unicorn in the next PR
+   if possible.
+6. Dependabot: drop both ignores (`eslint`, `eslint-plugin-unicorn`), add `@eslint/*` to the `lint` group.
 
 ## Key Files
 
