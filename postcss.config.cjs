@@ -23,8 +23,8 @@ const plugins =
     ? defaultPlugins
     : {
         ...defaultPlugins,
-        cssnano: {
-          preset: 'default',
-        },
+        // without a preset, cssnano applies its default preset
+        // since cssnano 10, the preset can no longer be passed as a string (such as 'default'), only as an imported preset
+        cssnano: {},
       };
 module.exports = { plugins };
